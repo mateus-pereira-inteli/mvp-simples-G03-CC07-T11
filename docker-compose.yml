@@ -1,0 +1,49 @@
+# Docker Compose para aplicação
+#
+# Este arquivo orquestra todos os serviços necessários para executar a aplicação
+# em ambiente de desenvolvimento e produção usando containers Docker.
+#
+# Serviços incluídos:
+# - app: Aplicação Flask principal
+# - nginx: Proxy reverso e servidor de arquivos estáticos
+#
+# Arquitetura:
+# nginx:80 -> flask_app:8000
+#
+# Autor: Grupo 03 - CC07 - 2025-2A-T11
+# Data: Agosto 2025
+
+services:
+  app:
+    build: .
+    container_name: flask_app
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/app/app
+      - ./wsgi.py:/app/wsgi.py
+    command: gunicorn --reload --bind 0.0.0.0:8000 --reload-extra-file /app/app/templates/ wsgi:app
+    networks:
+      - webnet
+
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: nginx_proxy
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - webnet
+
+networks:
+  webnet:
+    driver: bridge
